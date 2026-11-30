@@ -2,6 +2,7 @@ package no.nav.helsemelding.ediadapter.server.plugin
 
 import arrow.core.Either
 import arrow.core.raise.Raise
+import arrow.core.raise.catch
 import arrow.core.raise.recover
 import arrow.fx.coroutines.onCancel
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -59,19 +60,18 @@ internal suspend fun RoutingContext.handleV3Stream(
 ) {
     val relay = SseRelay(call)
     onCancel({
-        Either.catch {
+        catch({
             recover({ relay.forward(body()) }) { error: MessageError -> relay.reject(error) }
+        }) { cause ->
+            // Netty can surface the socket error while unwinding a cancelled request.
+            call.coroutineContext.ensureActive()
+            val message = relay.endReason("failed", cause)
+            call.handleV3Exception(
+                cause,
+                logCommitted = { log.warn { message } },
+                logUnexpected = { log.error { message } }
+            )
         }
-            .onLeft { cause ->
-                // Netty can surface the socket error while unwinding a cancelled request.
-                call.coroutineContext.ensureActive()
-                val message = relay.endReason("failed", cause)
-                call.handleV3Exception(
-                    cause,
-                    logCommitted = { log.warn { message } },
-                    logUnexpected = { log.error { message } }
-                )
-            }
     }) { log.info { relay.endReason("cancelled") } }
 }
 
@@ -132,7 +132,7 @@ private class SseRelay(private val call: ApplicationCall) {
                 operation = "reading from NHN"
                 count = source.readAvailable(buffer)
             }
-            // Ktor's bodyAsChannel copy can end normally when the network channel already failed.
+            // A read can return EOF even when the underlying response channel closed with an error.
             val closeCause = source.closedCause ?: upstream.rawContent.closedCause
             closeCause?.let { throw it }
             operation = "finishing the response to the client"
