@@ -68,7 +68,10 @@ internal fun Route.v3Routes(
 
     suspend fun prepareStream(path: String, params: Parameters) = ediClient.prepareGet(path) {
         accept(ContentType.Text.EventStream)
-        url { parameters.appendAll(params) }
+        url {
+            parameters.appendAll(params)
+            parameters.append("IncludeHeartbeat", "true")
+        }
         timeout { socketTimeoutMillis = sseIdleTimeout.inWholeMilliseconds }
     }
 

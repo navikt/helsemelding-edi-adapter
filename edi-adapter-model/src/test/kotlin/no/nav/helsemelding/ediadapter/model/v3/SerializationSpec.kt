@@ -201,7 +201,7 @@ class SerializationSpec : StringSpec(
             )
         }
 
-        "UnreadNotification serializes and deserializes all fields" {
+        "UnreadNotification serializes and deserializes new message metadata" {
             assertSerialization(
                 UnreadNotification(
                     notificationId = Uuid.parse("17aaeaa7-fa1e-4b60-a8e9-bdc31718dfc9"),
@@ -210,7 +210,13 @@ class SerializationSpec : StringSpec(
                     notificationReceiverHerId = 456,
                     notificationTriggeredByHerId = 123,
                     description = "New message received",
-                    createdAt = Instant.parse("2026-05-08T08:32:15.310Z")
+                    createdAt = Instant.parse("2026-05-08T08:32:15.310Z"),
+                    metadataForNewMessage = MetadataForNewMessage(
+                        businessDocumentMsgId = "message-123",
+                        businessDocumentGenDate = "2026-05-08T10:32:15",
+                        businessDocumentMsgType = "SVAR_RTG",
+                        businessDocumentContentType = "application/xml"
+                    )
                 ),
                 """
                 {
@@ -220,7 +226,13 @@ class SerializationSpec : StringSpec(
                   "notificationReceiverHerId": 456,
                   "notificationTriggeredByHerId": 123,
                   "description": "New message received",
-                  "createdAt": "2026-05-08T08:32:15.310Z"
+                  "createdAt": "2026-05-08T08:32:15.310Z",
+                  "metadataForNewMessage": {
+                    "businessDocumentMsgId": "message-123",
+                    "businessDocumentGenDate": "2026-05-08T10:32:15",
+                    "businessDocumentMsgType": "SVAR_RTG",
+                    "businessDocumentContentType": "application/xml"
+                  }
                 }
                 """
             )
@@ -242,6 +254,47 @@ class SerializationSpec : StringSpec(
                   ]
                 }
                 """
+            )
+        }
+
+        "GetUnreadNotificationsResponse decodes metadata for status updates" {
+            val (sent, delivery, apprec) = Json.decodeFromString<GetUnreadNotificationsResponse>(
+                """
+                {
+                  "unreadNotifications": [
+                    {
+                      "notificationId": "17aaeaa7-fa1e-4b60-a8e9-bdc31718dfc9",
+                      "type": "MessageSentStateUpdated",
+                      "notificationReceiverHerId": 456,
+                      "metadataForMessageSentStateUpdated": {"receiverHerId": 123}
+                    },
+                    {
+                      "notificationId": "733be787-0ad0-475a-98b7-00512caa9ccb",
+                      "type": "MessageDeliveryStateUpdated",
+                      "notificationReceiverHerId": 456,
+                      "metadataForMessageDeliveryStateUpdated": {"transportDeliveryState": "Acknowledged"}
+                    },
+                    {
+                      "notificationId": "09a3e316-a83b-4683-8059-1df4f682655b",
+                      "type": "MessageApprecInfoUpdated",
+                      "notificationReceiverHerId": 456,
+                      "metadataForMessageApprecInfoUpdated": {
+                        "appRecStatus": "Rejected",
+                        "appRecErrorList": [{"errorCode": "E10", "details": null}],
+                        "appRecMessageId": "apprec-123"
+                      }
+                    }
+                  ]
+                }
+                """
+            ).unreadNotifications
+
+            sent.metadataForMessageSentStateUpdated shouldBe MetadataForMessageSentStateUpdated(receiverHerId = 123)
+            delivery.metadataForMessageDeliveryStateUpdated shouldBe MetadataForMessageDeliveryStateUpdated(DeliveryState.ACKNOWLEDGED)
+            apprec.metadataForMessageApprecInfoUpdated shouldBe MetadataForMessageApprecInfoUpdated(
+                appRecStatus = AppRecStatus.REJECTED,
+                appRecErrorList = listOf(AppRecError(errorCode = "E10", details = null)),
+                appRecMessageId = "apprec-123"
             )
         }
 
@@ -753,7 +806,11 @@ class SerializationSpec : StringSpec(
                   "relatedMessageId": null,
                   "notificationTriggeredByHerId": null,
                   "description": null,
-                  "createdAt": null
+                  "createdAt": null,
+                  "metadataForNewMessage": null,
+                  "metadataForMessageSentStateUpdated": null,
+                  "metadataForMessageDeliveryStateUpdated": null,
+                  "metadataForMessageApprecInfoUpdated": null
                 }
                 """
             ) shouldBe expected

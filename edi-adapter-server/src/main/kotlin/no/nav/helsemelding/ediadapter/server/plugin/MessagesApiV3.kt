@@ -22,6 +22,7 @@ import no.nav.helsemelding.ediadapter.model.v3.GetNotificationsResponse
 import no.nav.helsemelding.ediadapter.model.v3.GetStatusResponse
 import no.nav.helsemelding.ediadapter.model.v3.GetUnreadNotificationsResponse
 import no.nav.helsemelding.ediadapter.model.v3.MarkAsDownloadedRequest
+import no.nav.helsemelding.ediadapter.model.v3.MetadataForNewMessage
 import no.nav.helsemelding.ediadapter.model.v3.MshApiProblemDetails
 import no.nav.helsemelding.ediadapter.model.v3.MshConfiguration
 import no.nav.helsemelding.ediadapter.model.v3.Notification
@@ -48,7 +49,7 @@ object MessagesApiV3 {
 
     val getUnreadNotificationsDocs: RouteConfig.() -> Unit = {
         summary = "Get unread notifications"
-        description = "Returns unread notifications for the supplied HER IDs without an offset."
+        description = "Returns unread notifications for the supplied HER IDs without an offset. Notifications may include type-specific metadata."
         tags = listOf("V3")
 
         request {
@@ -86,7 +87,11 @@ object MessagesApiV3 {
                                     notificationReceiverHerId = 8142520,
                                     notificationTriggeredByHerId = 8142519,
                                     description = "A new message is available for download.",
-                                    createdAt = Instant.parse("2026-05-08T08:32:15.31+00:00")
+                                    createdAt = Instant.parse("2026-05-08T08:32:15.31+00:00"),
+                                    metadataForNewMessage = MetadataForNewMessage(
+                                        businessDocumentMsgType = "SVAR_RTG",
+                                        businessDocumentContentType = "application/xml"
+                                    )
                                 )
                             )
                         )
@@ -160,7 +165,7 @@ object MessagesApiV3 {
                 description = "Unread notification stream established; errors after streaming starts close the stream"
                 body<String> {
                     mediaTypes(ContentType.Text.EventStream)
-                    description = "SSE events; notification events contain a V3 UnreadNotification in the data field."
+                    description = "Notification events contain a V3 UnreadNotification in the data field. Heartbeat events have empty data."
                     example("Unread notification stream") {
                         value = """
                             event: connected
@@ -168,6 +173,9 @@ object MessagesApiV3 {
 
                             event: notification
                             data: {"notificationId":"17aaeaa7-fa1e-4b60-a8e9-bdc31718dfc9","type":"NewMessage","notificationReceiverHerId":8142520}
+
+                            event: heartbeat
+                            data:
 
                         """.trimIndent() + "\n\n"
                     }
@@ -439,7 +447,7 @@ object MessagesApiV3 {
 
                 body<String> {
                     mediaTypes(ContentType.Text.EventStream)
-                    description = "SSE events; notification events contain a V3 Notification in the data field."
+                    description = "Notification events contain a V3 Notification in the data field. Heartbeat events have empty data."
 
                     example("Notification stream") {
                         value = """
@@ -448,6 +456,9 @@ object MessagesApiV3 {
 
                             event: notification
                             data: {"relatedMessageId":"733be787-0ad0-475a-98b7-00512caa9ccb","type":"NewMessage","notificationReceiverHerId":8142520,"offset":45460}
+
+                            event: heartbeat
+                            data:
 
                         """.trimIndent() + "\n\n"
                     }
