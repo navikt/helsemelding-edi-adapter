@@ -63,17 +63,27 @@ Routes are versioned under `/api/v1`, `/api/v2`, and `/api/v3`. Their upstream `
 | DELETE | `/api/v3/mshconfigurations`               | Delete MSH configurations for given her ids          | `DELETE /mshconfigurations`            |
 | GET    | `/api/v3/ping`                            | Test the connection to NHN                           | `GET /ping`                            |
 
-V3 supports notification polling and SSE streaming. Consumers must reconnect when a stream closes and resume from the last successfully processed offset.
+V3 supports notification polling and SSE streaming. The [Kotlin client](../edi-adapter-client/README.md#notification-streaming)
+reconnects automatically on EOF and transient errors. Direct SSE consumers handle reconnection
+themselves. When reconnecting directly to the deprecated offset-based stream, resume from the
+last successfully processed offset.
 
 Both SSE routes log the NHN connection opening and closing under the client's `streamId`. A relay failure
 identifies whether the adapter was reading from NHN or writing to the consumer.
 
-By default, the adapter closes the stream after five minutes without receiving data from NHN. Set `NHN_SSE_IDLE_TIMEOUT` to a duration such as 10m to change this interval. 
-This can trigger a reconnect even when the connection is healthy but quiet.
+The adapter requests `IncludeHeartbeat=true` from NHN on both streams and forwards `event: heartbeat`
+with empty data. Heartbeats count as incoming traffic even though they are not notifications.
+By default, if the adapter receives no bytes from NHN for more than five minutes, it closes the stream.
+The Kotlin client then reconnects automatically. Set `NHN_SSE_IDLE_TIMEOUT` to a duration such as `10m`
+to change the idle limit.
 
-The unread endpoints use `herIds` without an offset. Unread polling accepts `notificationsToFetch` (1–1000, NHN default: 100) and returns `unreadNotifications`. Unread SSE forwards the NHN events unchanged. After processing, delete notifications using `POST /api/v3/notifications/delete` with their `notificationIds`; a successful request returns `204`.
+The unread endpoints use `herIds` without an offset. Unread polling accepts `notificationsToFetch`
+(1–1000, NHN default: 100) and returns `unreadNotifications`. Unread SSE forwards the NHN events
+unchanged. Both endpoints pass through optional notification metadata when NHN supplies it. After
+processing, delete notifications using `POST /api/v3/notifications/delete` with their `notificationIds`;
+a successful request returns `204`.
 
-NHN errors are forwarded unchanged; local errors use `MshApiProblemDetails`. The Kotlin client uses V3, including automatic SSE reconnection from the last emitted notification, starting from a caller-provided offset.
+NHN errors are forwarded unchanged; local errors use `MshApiProblemDetails`.
 
 See the [NHN V3 OpenAPI](https://utviklerportal.nhn.no/informasjonstjenester/meldingsutveksling/edi-20/edi-20-ekstern-docs/openapi/meldingstjener-api-test-v3-internett) for request and response details, and the [migration guide](https://utviklerportal.nhn.no/informasjonstjenester/meldingsutveksling/edi-20/edi-20-ekstern-docs/docs/api-version-3/migration_to_v3_engbmd) for configuration and migration requirements.
 

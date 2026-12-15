@@ -39,6 +39,7 @@ import no.nav.helsemelding.ediadapter.model.v3.GetNotificationsResponse
 import no.nav.helsemelding.ediadapter.model.v3.GetStatusResponse
 import no.nav.helsemelding.ediadapter.model.v3.GetUnreadNotificationsResponse
 import no.nav.helsemelding.ediadapter.model.v3.MarkAsDownloadedRequest
+import no.nav.helsemelding.ediadapter.model.v3.MetadataForMessageDeliveryStateUpdated
 import no.nav.helsemelding.ediadapter.model.v3.MshApiProblemDetails
 import no.nav.helsemelding.ediadapter.model.v3.MshConfiguration
 import no.nav.helsemelding.ediadapter.model.v3.Notification
@@ -90,13 +91,14 @@ class EdiAdapterClientSpec : StringSpec(
             }
         }
 
-        "getUnreadNotifications sends her ids and notifications to fetch" {
+        "getUnreadNotifications sends her ids and notifications to fetch and reads metadata" {
             val expected = GetUnreadNotificationsResponse(
                 listOf(
                     UnreadNotification(
                         notificationId = id,
-                        type = NotificationType.NEW_MESSAGE,
-                        notificationReceiverHerId = 123
+                        type = NotificationType.MESSAGE_DELIVERY_STATE_UPDATED,
+                        notificationReceiverHerId = 123,
+                        metadataForMessageDeliveryStateUpdated = MetadataForMessageDeliveryStateUpdated(DeliveryState.ACKNOWLEDGED)
                     ),
                     UnreadNotification(
                         notificationId = Uuid.random(),

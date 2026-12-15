@@ -1037,11 +1037,11 @@ class RoutesV3Spec : StringSpec(
             }
         }
 
-        "GET /notifications/unread/stream forwards her ids and SSE accept header and returns 200" {
-            val payload = "event: connected\ndata:\n\nevent: notification\ndata: {\"notificationReceiverHerId\":42}\n\n"
+        "GET /notifications/unread/stream requests and forwards heartbeat events" {
+            val payload = "event: connected\ndata:\n\nevent: heartbeat\ndata:\n\nevent: notification\ndata: {\"notificationReceiverHerId\":42}\n\n"
             val ediClientV3 = fakeEdiClient { request ->
                 request.method shouldBe HttpMethod.Get
-                request.url.fullPath shouldBe "/notifications/unread/stream?HerIds=42&HerIds=1337"
+                request.url.fullPath shouldBe "/notifications/unread/stream?HerIds=42&HerIds=1337&IncludeHeartbeat=true"
                 request.shouldHaveConfiguredSseIdleTimeout()
                 request.headers[Accept] shouldBe "text/event-stream"
                 respond(payload, headers = headersOf(ContentTypeHeader, "text/event-stream"))
@@ -1936,9 +1936,9 @@ class RoutesV3Spec : StringSpec(
             }
         }
 
-        "GET /notifications/stream forwards her ids, offset and SSE accept header" {
+        "GET /notifications/stream forwards her ids, offset and SSE accept header and requests heartbeats" {
             val ediClientV3 = fakeEdiClient { request ->
-                request.url.fullPath shouldBe "/notifications/stream?HerIds=42&Offset=41"
+                request.url.fullPath shouldBe "/notifications/stream?HerIds=42&Offset=41&IncludeHeartbeat=true"
                 request.shouldHaveConfiguredSseIdleTimeout()
                 request.headers[Accept] shouldBe "text/event-stream"
                 respond("", headers = headersOf(ContentTypeHeader, "text/event-stream"))
@@ -2096,7 +2096,7 @@ class RoutesV3Spec : StringSpec(
             val problem = """{"status":423,"title":"Locked"}"""
 
             val ediClientV3 = fakeEdiClient { request ->
-                request.url.fullPath shouldBe "/notifications/stream?HerIds=42"
+                request.url.fullPath shouldBe "/notifications/stream?HerIds=42&IncludeHeartbeat=true"
                 respond(problem, Locked, jsonHeaders)
             }
 

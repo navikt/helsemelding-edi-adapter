@@ -50,7 +50,7 @@ publishing {
         create<MavenPublication>("mavenJava") {
             groupId = "no.nav.helsemelding"
             artifactId = "edi-adapter-model"
-            version = "0.4.1"
+            version = "0.4.2"
             from(components["java"])
         }
     }

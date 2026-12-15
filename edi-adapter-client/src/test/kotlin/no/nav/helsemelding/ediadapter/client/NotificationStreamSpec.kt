@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import no.nav.helsemelding.ediadapter.model.v3.MetadataForNewMessage
 import no.nav.helsemelding.ediadapter.model.v3.Notification
 import no.nav.helsemelding.ediadapter.model.v3.NotificationType
 import no.nav.helsemelding.ediadapter.model.v3.UnreadNotification
@@ -483,7 +484,7 @@ class NotificationStreamSpec : StringSpec(
                 }
             }
         }
-        "streamUnreadNotifications parses multiline data and ignores connected events and comments" {
+        "streamUnreadNotifications ignores heartbeats and parses metadata in multiline data" {
             testApplication {
                 application {
                     routing {
@@ -497,9 +498,12 @@ class NotificationStreamSpec : StringSpec(
                                 event: connected
                                 data:
 
+                                event: heartbeat
+                                data:
+
                                 event: notification
                                 data: {"notificationId":"17aaeaa7-fa1e-4b60-a8e9-bdc31718dfc9","type":"NewMessage",
-                                data: "notificationReceiverHerId":123}
+                                data: "notificationReceiverHerId":123,"metadataForNewMessage":{"businessDocumentMsgType":"SVAR_RTG"}}
 
                                 """.trimIndent() + "\n",
                                 ContentType.Text.EventStream
@@ -511,7 +515,11 @@ class NotificationStreamSpec : StringSpec(
                     withTimeout(5000.milliseconds) {
                         client.streamUnreadNotifications(listOf(123, 456)).first()
                     }
-                        .shouldBeRight(unreadNotification())
+                        .shouldBeRight(
+                            unreadNotification().copy(
+                                metadataForNewMessage = MetadataForNewMessage(businessDocumentMsgType = "SVAR_RTG")
+                            )
+                        )
                 }
             }
         }

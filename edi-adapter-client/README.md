@@ -63,7 +63,7 @@ Omitting the offset starts at the end of the stream. Each collection opens its o
 reconnects from the last emitted notification, with exponential backoff and jitter capped at 30 seconds.
 EOF, transport failures (including DNS lookup failures) and HTTP 408, 429 or 5xx trigger reconnect.
 Other HTTP errors and invalid data emit a terminal `Left`. HTTP 204 ends the stream normally.
-Configuration and collector exceptions propagate.
+Configuration and collector exceptions propagate. The client ignores heartbeat events on both streams.
 
 Each collection has a `streamId` sent to the adapter in `X-Correlation-ID`. Search both applications' logs
 for that ID to trace an interruption. The client logs each attempt and successful connection at INFO.
@@ -96,6 +96,9 @@ Polling accepts an optional `notificationsToFetch` and returns `GetUnreadNotific
 Streaming emits `Either<EdiAdapterError, UnreadNotification>` and uses the same reconnect, error handling
 and cancellation behavior as `streamNotifications`. Reconnects use the same her ids without an offset;
 processing should tolerate redelivery.
+
+Both unread methods expose the optional metadata on `UnreadNotification`. Use it when it supplies
+the data you need; keep using message or status lookups when it is absent or incomplete.
 
 After successful processing, call `deleteNotifications(DeleteNotificationsRequest(notificationIds))`
 with the processed notification IDs. It returns `Either<EdiAdapterError, Unit>`.
