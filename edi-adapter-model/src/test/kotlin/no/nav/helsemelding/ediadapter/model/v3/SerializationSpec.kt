@@ -212,8 +212,8 @@ class SerializationSpec : StringSpec(
                     description = "New message received",
                     createdAt = Instant.parse("2026-05-08T08:32:15.310Z"),
                     metadataForNewMessage = MetadataForNewMessage(
-                        businessDocumentMsgId = "message-123",
-                        businessDocumentGenDate = "2026-05-08T10:32:15",
+                        businessDocumentMsgId = Uuid.parse("b989db28-4efb-42ca-8efd-2d342fc281db"),
+                        businessDocumentGenDate = Instant.parse("2026-05-08T08:32:15Z"),
                         businessDocumentMsgType = "SVAR_RTG",
                         businessDocumentContentType = "application/xml"
                     )
@@ -228,14 +228,29 @@ class SerializationSpec : StringSpec(
                   "description": "New message received",
                   "createdAt": "2026-05-08T08:32:15.310Z",
                   "metadataForNewMessage": {
-                    "businessDocumentMsgId": "message-123",
-                    "businessDocumentGenDate": "2026-05-08T10:32:15",
+                    "businessDocumentMsgId": "b989db28-4efb-42ca-8efd-2d342fc281db",
+                    "businessDocumentGenDate": "2026-05-08T08:32:15Z",
                     "businessDocumentMsgType": "SVAR_RTG",
                     "businessDocumentContentType": "application/xml"
                   }
                 }
                 """
             )
+        }
+
+        "MetadataForNewMessage accepts GenDate with an offset or as Oslo local time" {
+            listOf("2026-05-08T10:32:15+02:00", "2026-05-08T10:32:15").forEach { date ->
+                val metadata = Json.decodeFromString<MetadataForNewMessage>(
+                    """{"businessDocumentGenDate":"$date"}"""
+                )
+                metadata.businessDocumentGenDate shouldBe Instant.parse("2026-05-08T08:32:15Z")
+            }
+        }
+
+        "MetadataForNewMessage accepts null business document ID and GenDate" {
+            Json.decodeFromString<MetadataForNewMessage>(
+                """{"businessDocumentMsgId":null,"businessDocumentGenDate":null}"""
+            ) shouldBe MetadataForNewMessage()
         }
 
         "DeleteNotificationsRequest serializes and deserializes all fields" {
@@ -281,7 +296,7 @@ class SerializationSpec : StringSpec(
                       "metadataForMessageApprecInfoUpdated": {
                         "appRecStatus": "Rejected",
                         "appRecErrorList": [{"errorCode": "E10", "details": null}],
-                        "appRecMessageId": "apprec-123"
+                        "appRecMessageId": "c5e6b600-78ef-4d2a-ad5e-e4b64e3f5230"
                       }
                     }
                   ]
@@ -294,7 +309,7 @@ class SerializationSpec : StringSpec(
             apprec.metadataForMessageApprecInfoUpdated shouldBe MetadataForMessageApprecInfoUpdated(
                 appRecStatus = AppRecStatus.REJECTED,
                 appRecErrorList = listOf(AppRecError(errorCode = "E10", details = null)),
-                appRecMessageId = "apprec-123"
+                appRecMessageId = Uuid.parse("c5e6b600-78ef-4d2a-ad5e-e4b64e3f5230")
             )
         }
 
