@@ -65,7 +65,7 @@ publishing {
         create<MavenPublication>("mavenJava") {
             groupId = "no.nav.helsemelding"
             artifactId = "edi-adapter-client"
-            version = "0.6.3"
+            version = "0.7.0"
             from(components["java"])
         }
     }

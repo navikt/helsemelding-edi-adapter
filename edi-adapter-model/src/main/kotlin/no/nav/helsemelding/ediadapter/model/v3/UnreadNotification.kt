@@ -1,6 +1,7 @@
 package no.nav.helsemelding.ediadapter.model.v3
 
 import kotlinx.serialization.Serializable
+import no.nav.helsemelding.ediadapter.serializer.FlexibleInstantSerializer
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -40,8 +41,9 @@ data class UnreadNotification(
 
 @Serializable
 data class MetadataForNewMessage(
-    val businessDocumentMsgId: String? = null,
-    val businessDocumentGenDate: String? = null,
+    val businessDocumentMsgId: Uuid? = null,
+    @Serializable(with = FlexibleInstantSerializer::class)
+    val businessDocumentGenDate: Instant? = null,
     val businessDocumentMsgType: String? = null,
     val businessDocumentContentType: String? = null
 )
@@ -60,5 +62,5 @@ data class MetadataForMessageDeliveryStateUpdated(
 data class MetadataForMessageApprecInfoUpdated(
     val appRecStatus: AppRecStatus? = null,
     val appRecErrorList: List<AppRecError>? = null,
-    val appRecMessageId: String? = null
+    val appRecMessageId: Uuid? = null
 )
